@@ -1,0 +1,2465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fitch — Financial Analysis Platform</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c12;
+    --surface: #111420;
+    --surface2: #181c2e;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --gold: #c9a84c;
+    --gold2: #e8c96a;
+    --gold-dim: rgba(201,168,76,0.15);
+    --green: #22c55e;
+    --green-dim: rgba(34,197,94,0.12);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.12);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.12);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.12);
+    --text: #e8eaf0;
+    --text-dim: #8892a4;
+    --text-dimmer: #4a5568;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    padding: 0;
+  }
+
+  .logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-mark {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--gold);
+    letter-spacing: -0.5px;
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-top: 2px;
+    font-weight: 500;
+  }
+
+  .nav {
+    padding: 20px 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nav-section {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-dimmer);
+    padding: 12px 12px 6px;
+    font-weight: 600;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 13.5px;
+    font-weight: 400;
+    color: var(--text-dim);
+    text-decoration: none;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--gold-dim); color: var(--gold); font-weight: 500; }
+
+  .nav-icon { font-size: 16px; width: 18px; text-align: center; opacity: 0.8; }
+
+  /* MAIN */
+  .main {
+    margin-left: 240px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* TOPBAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .topbar-left { display: flex; flex-direction: column; }
+  .page-title { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text); }
+  .page-sub { font-size: 12px; color: var(--text-dimmer); margin-top: 1px; }
+
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+  .status-badge {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--text-dim);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 20px;
+  }
+
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* CONTENT */
+  .content { padding: 28px 32px; flex: 1; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* INPUT GRID */
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .input-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+
+  .input-card:hover { border-color: var(--border2); }
+
+  .input-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .input-icon {
+    width: 34px; height: 34px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    background: var(--gold-dim);
+    color: var(--gold);
+    flex-shrink: 0;
+  }
+
+  .input-card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .input-card-desc { font-size: 11px; color: var(--text-dimmer); margin-top: 1px; }
+
+  .input-card textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 10px 12px;
+    resize: vertical;
+    min-height: 80px;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+
+  .input-card textarea:focus { border-color: var(--gold); }
+  .input-card textarea::placeholder { color: var(--text-dimmer); }
+
+  .upload-zone {
+    border: 2px dashed var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .upload-zone:hover { border-color: var(--gold); background: var(--gold-dim); }
+  .upload-zone:hover .upload-zone-icon { color: var(--gold); }
+  .upload-zone.drag-over { border-color: var(--gold); background: var(--gold-dim); box-shadow: 0 0 0 3px rgba(201,168,76,0.15); }
+  .upload-zone.has-files { border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.05); }
+  .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-zone-icon { font-size: 26px; color: var(--text-dimmer); transition: color 0.2s; line-height: 1; }
+  .upload-zone-text { font-size: 12px; font-weight: 500; color: var(--text-dim); }
+  .upload-zone-hint { font-size: 10px; color: var(--text-dimmer); }
+  .upload-zone-browse {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 11px; font-weight: 600;
+    color: var(--gold);
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 4px;
+    padding: 4px 12px;
+    background: var(--gold-dim);
+    pointer-events: none;
+  }
+  .upload-files-list { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .upload-file-tag {
+    background: var(--gold-dim); color: var(--gold);
+    border: 1px solid rgba(201,168,76,0.3);
+    padding: 3px 8px; border-radius: 4px;
+    font-size: 10px; font-family: 'JetBrains Mono', monospace;
+    display: flex; align-items: center; gap: 4px;
+  }
+
+  /* RUN BUTTON */
+  .run-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .btn-run {
+    background: var(--gold);
+    color: #0a0c12;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 13px 32px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.2px;
+  }
+
+  .btn-run:hover { background: var(--gold2); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(201,168,76,0.3); }
+  .btn-run:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-secondary:hover { border-color: var(--border2); color: var(--text); background: var(--surface2); }
+
+  /* PROGRESS */
+  .progress-bar {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .progress-bar.active { display: flex; }
+  .progress-spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .progress-text { font-size: 13px; color: var(--text-dim); }
+
+  /* RESULTS */
+  .results-section {
+    display: none;
+  }
+  .results-section.active { display: block; }
+
+  /* STAT CARDS */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--border2); }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--gold));
+  }
+
+  .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-dimmer); font-weight: 600; }
+  .stat-value { font-family: 'DM Serif Display', serif; font-size: 30px; color: var(--text); margin: 6px 0 2px; line-height: 1; }
+  .stat-sub { font-size: 11px; color: var(--text-dimmer); }
+  .stat-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 10px;
+    margin-top: 6px;
+  }
+  .badge-green { background: var(--green-dim); color: var(--green); }
+  .badge-red { background: var(--red-dim); color: var(--red); }
+  .badge-amber { background: var(--amber-dim); color: var(--amber); }
+  .badge-blue { background: var(--blue-dim); color: var(--blue); }
+
+  /* SECTION DIVIDER */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 24px 0 14px;
+  }
+
+  .section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title-badge {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--gold);
+    background: var(--gold-dim);
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(201,168,76,0.2);
+  }
+
+  /* CHARTS ROW */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  .chart-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .chart-subtitle {
+    font-size: 11px;
+    color: var(--text-dimmer);
+    margin-bottom: 16px;
+  }
+
+  .chart-container { position: relative; height: 220px; }
+
+  /* METRIC TABLE */
+  .metric-table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .metric-table-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .metric-table-title { font-size: 13px; font-weight: 600; color: var(--text); }
+
+  .metric-table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  thead th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dimmer);
+    font-weight: 600;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.12s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+
+  tbody td {
+    padding: 10px 16px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  tbody td:first-child {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .val-positive { color: var(--green); }
+  .val-negative { color: var(--red); }
+  .val-neutral { color: var(--text); }
+  .val-warning { color: var(--amber); }
+
+  /* ENTITY CARDS */
+  .entities-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .entity-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    transition: border-color 0.2s;
+  }
+
+  .entity-card:hover { border-color: var(--border2); }
+
+  .entity-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .entity-ticker {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .entity-name { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  .risk-gauge {
+    text-align: right;
+  }
+
+  .risk-score-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    line-height: 1;
+  }
+
+  .risk-score-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-dimmer); margin-top: 1px; }
+
+  .risk-bar-bg {
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 10px 0;
+    overflow: hidden;
+  }
+
+  .risk-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.8s ease;
+  }
+
+  .entity-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .meta-pill {
+    font-size: 10px;
+    padding: 3px 9px;
+    border-radius: 10px;
+    font-weight: 500;
+  }
+
+  .entity-narrative {
+    font-size: 11.5px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* RISK ALERTS */
+  .risk-alerts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .risk-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid;
+  }
+
+  .risk-alert.critical {
+    background: var(--red-dim);
+    border-color: rgba(239,68,68,0.3);
+    color: var(--red);
+  }
+
+  .risk-alert.elevated {
+    background: var(--amber-dim);
+    border-color: rgba(245,158,11,0.3);
+    color: var(--amber);
+  }
+
+  .risk-alert.ok {
+    background: var(--green-dim);
+    border-color: rgba(34,197,94,0.3);
+    color: var(--green);
+  }
+
+  .risk-alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .risk-alert-text { font-size: 13px; font-weight: 500; }
+  .risk-alert-sub { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+
+  /* SECTOR HEATMAP */
+  .sector-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .sector-cell {
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    text-align: center;
+    transition: transform 0.15s;
+  }
+
+  .sector-cell:hover { transform: translateY(-2px); }
+  .sector-cell-name { font-size: 10px; font-weight: 600; color: var(--text); line-height: 1.3; }
+  .sector-cell-score { font-family: 'DM Serif Display', serif; font-size: 22px; margin-top: 4px; }
+
+  /* SUMMARY PANEL */
+  .summary-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .summary-panel::after {
+    content: 'Fitch';
+    position: absolute;
+    right: 24px;
+    bottom: -10px;
+    font-family: 'DM Serif Display', serif;
+    font-size: 72px;
+    color: rgba(201,168,76,0.04);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .summary-timestamp {
+    font-size: 10px;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+  }
+
+  .summary-title { font-family: 'DM Serif Display', serif; font-size: 22px; margin-bottom: 10px; }
+
+  .summary-text {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.8;
+    max-width: 700px;
+  }
+
+  /* JSON EXPANDER */
+  details {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  details summary {
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 500;
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  details summary:hover { color: var(--text); background: var(--surface2); }
+
+  details pre {
+    padding: 14px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--text-dim);
+    background: var(--bg);
+    overflow-x: auto;
+    border-top: 1px solid var(--border);
+    max-height: 300px;
+    overflow-y: auto;
+    line-height: 1.6;
+  }
+
+  /* DOWNLOAD ROW */
+  .download-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-top: 20px;
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 80px 40px;
+    color: var(--text-dimmer);
+  }
+
+  .empty-state-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+  .empty-state-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--text-dim); margin-bottom: 8px; }
+  .empty-state-text { font-size: 13px; line-height: 1.6; max-width: 400px; margin: 0 auto; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--text);
+    z-index: 999;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 360px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { border-color: rgba(239,68,68,0.4); }
+  .toast.success { border-color: rgba(34,197,94,0.4); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-dimmer); }
+
+  /* RESPONSIVE */
+  @media (max-width: 1100px) {
+    .stat-row { grid-template-columns: repeat(2, 1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+    .input-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">Fitch</div>
+    <div class="logo-sub">Financial Intelligence</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Analysis</div>
+    <button class="nav-item active" onclick="showView('input')">
+      <span class="nav-icon">⊕</span> New Analysis
+    </button>
+    <button class="nav-item" onclick="showView('results')" id="nav-results" style="opacity:0.4;pointer-events:none;">
+      <span class="nav-icon">◈</span> Results
+    </button>
+
+    <div class="nav-section" style="margin-top:8px;">Modules</div>
+    <button class="nav-item" onclick="showView('tenk')" id="nav-tenk" style="opacity:0.4;pointer-events:none;">
+      <span class="nav-icon">📄</span> 10-K Filings
+    </button>
+    <button class="nav-item" onclick="showView('news')" id="nav-news" style="opacity:0.4;pointer-events:none;">
+      <span class="nav-icon">📰</span> News Analysis
+    </button>
+    <button class="nav-item" onclick="showView('annual')" id="nav-annual" style="opacity:0.4;pointer-events:none;">
+      <span class="nav-icon">📊</span> Annual Reports
+    </button>
+    <button class="nav-item" onclick="showView('earnings')" id="nav-earnings" style="opacity:0.4;pointer-events:none;">
+      <span class="nav-icon">🎙</span> Earnings Calls
+    </button>
+  </nav>
+
+  <div style="padding:16px 12px; border-top: 1px solid var(--border);">
+    <div style="font-size:10px; color:var(--text-dimmer); text-align:center;">
+      Powered by OpenAI + Fitch Engine
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="page-title" id="page-title">New Analysis</div>
+      <div class="page-sub" id="page-sub">Configure your financial analysis inputs</div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-badge">
+        <div class="status-dot"></div> System Ready
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- INPUT VIEW -->
+    <div class="view active" id="view-input">
+      <div class="input-grid">
+        <div class="input-card">
+          <div class="input-card-header">
+            <div class="input-icon">📄</div>
+            <div>
+              <div class="input-card-title">10-K HTML Filings</div>
+              <div class="input-card-desc">SEC EDGAR direct HTML URLs</div>
+            </div>
+          </div>
+          <textarea id="input-10k" placeholder="https://www.sec.gov/.../jpm-20251231.htm,&#10;https://www.sec.gov/.../jpm-20241231.htm"></textarea>
+        </div>
+
+        <div class="input-card">
+          <div class="input-card-header">
+            <div class="input-icon">📰</div>
+            <div>
+              <div class="input-card-title">News Article URLs</div>
+              <div class="input-card-desc">Banking & financial news sources</div>
+            </div>
+          </div>
+          <textarea id="input-news" placeholder="https://www.bankingdive.com/news/...,&#10;https://reuters.com/..."></textarea>
+        </div>
+
+        <div class="input-card">
+          <div class="input-card-header">
+            <div class="input-icon">📊</div>
+            <div>
+              <div class="input-card-title">Annual Report PDFs</div>
+              <div class="input-card-desc">Bank annual report documents</div>
+            </div>
+          </div>
+          <div class="upload-zone" id="zone-annual">
+            <input type="file" id="upload-annual" accept=".pdf" multiple onchange="handleFileSelect(this, 'annual-list', 'zone-annual')">
+            <div class="upload-zone-icon">📂</div>
+            <div class="upload-zone-text">Drag & drop PDFs here</div>
+            <div class="upload-zone-hint">or click anywhere to browse</div>
+            <div class="upload-zone-browse">Browse Files</div>
+          </div>
+          <div class="upload-files-list" id="annual-list"></div>
+        </div>
+
+        <div class="input-card">
+          <div class="input-card-header">
+            <div class="input-icon">🎙</div>
+            <div>
+              <div class="input-card-title">Earnings Call Transcripts</div>
+              <div class="input-card-desc">Quarterly call PDF transcripts</div>
+            </div>
+          </div>
+          <div class="upload-zone" id="zone-earnings">
+            <input type="file" id="upload-earnings" accept=".pdf" multiple onchange="handleFileSelect(this, 'earnings-list', 'zone-earnings')">
+            <div class="upload-zone-icon">📂</div>
+            <div class="upload-zone-text">Drag & drop PDFs here</div>
+            <div class="upload-zone-hint">or click anywhere to browse</div>
+            <div class="upload-zone-browse">Browse Files</div>
+          </div>
+          <div class="upload-files-list" id="earnings-list"></div>
+        </div>
+      </div>
+
+      <div class="run-row">
+        <button class="btn-run" id="btn-run" onclick="runAnalysis()">
+          <span>▶</span> Run Analysis
+        </button>
+        <button class="btn-secondary" onclick="clearAll()">
+          <span>↺</span> Clear All
+        </button>
+      </div>
+
+      <div class="progress-bar" id="progress-bar">
+        <div class="progress-spinner"></div>
+        <div>
+          <div class="progress-text" id="progress-text">Initializing analysis...</div>
+          <div style="font-size:10px;color:var(--text-dimmer);margin-top:3px;">This may take a moment depending on input size</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTS OVERVIEW VIEW -->
+    <div class="view" id="view-results">
+      <div id="results-content">
+        <div class="empty-state">
+          <div class="empty-state-icon">◈</div>
+          <div class="empty-state-title">No results yet</div>
+          <div class="empty-state-text">Run an analysis from the New Analysis tab to see results here.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10K VIEW -->
+    <div class="view" id="view-tenk">
+      <div id="tenk-content">
+        <div class="empty-state">
+          <div class="empty-state-icon">📄</div>
+          <div class="empty-state-title">10-K Filing Analysis</div>
+          <div class="empty-state-text">Provide SEC EDGAR 10-K HTML URLs and run the analysis.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NEWS VIEW -->
+    <div class="view" id="view-news">
+      <div id="news-content">
+        <div class="empty-state">
+          <div class="empty-state-icon">📰</div>
+          <div class="empty-state-title">News Sentiment Analysis</div>
+          <div class="empty-state-text">Provide news article URLs and run the analysis.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANNUAL VIEW -->
+    <div class="view" id="view-annual">
+      <div id="annual-content">
+        <div class="empty-state">
+          <div class="empty-state-icon">📊</div>
+          <div class="empty-state-title">Annual Report Analysis</div>
+          <div class="empty-state-text">Upload annual report PDFs and run the analysis.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EARNINGS VIEW -->
+    <div class="view" id="view-earnings">
+      <div id="earnings-content">
+        <div class="empty-state">
+          <div class="empty-state-icon">🎙</div>
+          <div class="empty-state-title">Earnings Call Analysis</div>
+          <div class="empty-state-text">Upload earnings call transcript PDFs and run the analysis.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── STATE ──
+  let allResults = {};
+  let charts = {};
+
+  // ── NAVIGATION ──
+  function showView(name) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+
+    const navMap = { input: 0, results: 1, tenk: 2, news: 3, annual: 4, earnings: 5 };
+    const navItems = document.querySelectorAll('.nav-item');
+    if (navMap[name] !== undefined) navItems[navMap[name]].classList.add('active');
+
+    const titles = {
+      input: ['New Analysis', 'Configure your financial analysis inputs'],
+      results: ['Analysis Results', 'Executive summary and cross-source insights'],
+      tenk: ['10-K Filings', 'SEC 10-K HTML extraction & credit metrics'],
+      news: ['News Analysis', 'Sentiment, risk scoring & entity detection'],
+      annual: ['Annual Reports', 'Multi-year PDF financial metric extraction'],
+      earnings: ['Earnings Calls', 'Transcript risk analysis & sector heatmap']
+    };
+    if (titles[name]) {
+      document.getElementById('page-title').textContent = titles[name][0];
+      document.getElementById('page-sub').textContent = titles[name][1];
+    }
+  }
+
+  function enableNavItems(keys) {
+    const map = { results: 'nav-results', tenk: 'nav-tenk', news: 'nav-news', annual: 'nav-annual', earnings: 'nav-earnings' };
+    keys.forEach(k => {
+      const el = document.getElementById(map[k]);
+      if (el) { el.style.opacity = '1'; el.style.pointerEvents = 'auto'; }
+    });
+  }
+
+  // ── FILE SELECT ──
+  function handleFileSelect(input, listId, zoneId) {
+    const list = document.getElementById(listId);
+    const zone = zoneId ? document.getElementById(zoneId) : null;
+    list.innerHTML = '';
+    const files = Array.from(input.files);
+    if (files.length > 0 && zone) zone.classList.add('has-files');
+    else if (zone) zone.classList.remove('has-files');
+    files.forEach(f => {
+      const tag = document.createElement('div');
+      tag.className = 'upload-file-tag';
+      const name = f.name.length > 26 ? f.name.slice(0, 23) + '...' : f.name;
+      tag.innerHTML = `<span>📄</span><span>${name}</span>`;
+      list.appendChild(tag);
+    });
+    if (files.length > 0 && list.children.length > 0 && zoneId) {
+      const countNote = document.createElement('div');
+      countNote.style.cssText = 'width:100%;font-size:10px;color:var(--green);margin-top:2px;font-weight:500;';
+      countNote.textContent = `✓ ${files.length} file${files.length > 1 ? 's' : ''} selected`;
+      list.appendChild(countNote);
+    }
+  }
+
+  // ── DRAG-DROP UPLOAD ZONES ──
+  function setupUploadZone(zoneId, inputId, listId) {
+    const zone = document.getElementById(zoneId);
+    const input = document.getElementById(inputId);
+    if (!zone || !input) return;
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', e => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('drag-over'); });
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      const dt = e.dataTransfer;
+      if (dt.files.length > 0) {
+        try {
+          const transfer = new DataTransfer();
+          Array.from(dt.files).filter(f => f.type === 'application/pdf' || f.name.endsWith('.pdf')).forEach(f => transfer.items.add(f));
+          input.files = transfer.files;
+        } catch (_) {}
+        handleFileSelect(input, listId, zoneId);
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    setupUploadZone('zone-annual', 'upload-annual', 'annual-list');
+    setupUploadZone('zone-earnings', 'upload-earnings', 'earnings-list');
+  });
+
+  // ── TOAST ──
+  function showToast(msg, type = 'info') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast ' + type + ' show';
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // ── CLEAR ──
+  function clearAll() {
+    document.getElementById('input-10k').value = '';
+    document.getElementById('input-news').value = '';
+    document.getElementById('upload-annual').value = '';
+    document.getElementById('upload-earnings').value = '';
+    document.getElementById('annual-list').innerHTML = '';
+    document.getElementById('earnings-list').innerHTML = '';
+  }
+
+  // ── PROGRESS ──
+  function setProgress(msg) {
+    document.getElementById('progress-text').textContent = msg;
+    document.getElementById('progress-bar').classList.add('active');
+  }
+  function hideProgress() {
+    document.getElementById('progress-bar').classList.remove('active');
+  }
+
+  // ── MAIN ANALYSIS ──
+  async function runAnalysis() {
+    const urls10k = document.getElementById('input-10k').value.trim();
+    const urlsNews = document.getElementById('input-news').value.trim();
+    const annualFiles = document.getElementById('upload-annual').files;
+    const earningsFiles = document.getElementById('upload-earnings').files;
+
+    if (!urls10k && !urlsNews && annualFiles.length === 0 && earningsFiles.length === 0) {
+      showToast('⚠ Please provide at least one input to analyze.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('btn-run');
+    btn.disabled = true;
+    allResults = {};
+    const enabledModules = [];
+
+    try {
+      // 10K
+      if (urls10k) {
+        setProgress('Fetching and parsing 10-K HTML filings...');
+        const urls = urls10k.split(/[,\n]/).map(u => u.trim()).filter(u => u.startsWith('http'));
+        const res = await fetch('/api/analyze/10k', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ urls })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          allResults.form_10k = data.results;
+          enabledModules.push('tenk');
+          render10K(data.results);
+        } else {
+          showToast('10-K analysis failed: ' + res.statusText, 'error');
+        }
+      }
+
+      // NEWS
+      if (urlsNews) {
+        setProgress('Analyzing news articles with AI sentiment engine...');
+        const urls = urlsNews.split(/[,\n]/).map(u => u.trim().replace(/^["']|["']$/g, '')).filter(u => u.length > 0);
+        const res = await fetch('/api/analyze/news', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ urls })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          allResults.news = data;
+          enabledModules.push('news');
+          renderNews(data);
+        } else {
+          showToast('News analysis failed: ' + res.statusText, 'error');
+        }
+      }
+
+      // ANNUAL REPORTS
+      if (annualFiles.length > 0) {
+        setProgress(`Processing ${annualFiles.length} annual report PDF(s)...`);
+        const formData = new FormData();
+        Array.from(annualFiles).forEach(f => formData.append('files', f));
+        const res = await fetch('/api/analyze/annual-reports', {
+          method: 'POST',
+          body: formData
+        });
+        if (res.ok) {
+          const data = await res.json();
+          allResults.annual_reports = data;
+          enabledModules.push('annual');
+          renderAnnual(data);
+        } else {
+          showToast('Annual report analysis failed: ' + res.statusText, 'error');
+        }
+      }
+
+      // EARNINGS
+      if (earningsFiles.length > 0) {
+        setProgress(`Analyzing ${earningsFiles.length} earnings call transcript(s)...`);
+        const formData = new FormData();
+        Array.from(earningsFiles).forEach(f => formData.append('files', f));
+        const res = await fetch('/api/analyze/earnings', {
+          method: 'POST',
+          body: formData
+        });
+        if (res.ok) {
+          const data = await res.json();
+          allResults.earnings = data.aggregated;
+          allResults.earnings_raw = data.articles;
+          enabledModules.push('earnings');
+          renderEarnings(data);
+        } else {
+          showToast('Earnings call analysis failed: ' + res.statusText, 'error');
+        }
+      }
+
+      // RESULTS OVERVIEW
+      if (Object.keys(allResults).length > 0) {
+        enabledModules.push('results');
+        renderResultsOverview();
+        enableNavItems(enabledModules);
+        showView('results');
+        showToast('✓ Analysis complete!', 'success');
+      } else {
+        showToast('No results returned. Check your inputs.', 'error');
+      }
+
+    } catch (err) {
+      showToast('Error: ' + err.message, 'error');
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+      hideProgress();
+    }
+  }
+
+  // ── HELPERS ──
+  function riskColor(score) {
+    if (score >= 75) return 'var(--red)';
+    if (score >= 60) return 'var(--amber)';
+    if (score >= 35) return 'var(--blue)';
+    return 'var(--green)';
+  }
+
+  function riskLabel(score) {
+    if (score >= 75) return 'Critical';
+    if (score >= 60) return 'Elevated';
+    if (score >= 35) return 'Moderate';
+    return 'Low';
+  }
+
+  function toneIcon(tone) {
+    const map = { positive: '↑', negative: '↓', mixed: '↔', neutral: '→', stable: '→', deteriorating: '↓', improving: '↑' };
+    return map[tone] || '→';
+  }
+
+  function destroyChart(id) {
+    if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+  }
+
+  function fmt(v, d = 2) {
+    const n = parseFloat(v);
+    return isNaN(n) ? (v || '—') : n.toFixed(d);
+  }
+
+  // ── RENDER RESULTS OVERVIEW ──
+  function renderResultsOverview() {
+    let totalSources = 0, totalEntities = 0, maxRisk = 0, maxRiskSource = '', timestamp = new Date().toLocaleString();
+    const allEntities = {};
+    const entitySourceScores = {}; // { entityId: { news: score, earnings: score, annual_reports: score } }
+
+    const sourceLabels = {
+      news: 'News Analysis',
+      earnings: 'Earnings Call Transcripts',
+      annual_reports: 'Annual Report PDFs'
+    };
+    const sourceWeightNote = {
+      news: 'Sentiment & risk-keyword scoring across articles',
+      earnings: 'Risk indicator frequency & severity weighting',
+      annual_reports: 'Credit quality, capital adequacy & profitability metrics'
+    };
+
+    ['news', 'earnings', 'annual_reports'].forEach(key => {
+      const data = allResults[key];
+      if (data && data.entity_summary) {
+        // For news, filter to primary entities only (count >= 40% of max entity count)
+        let entries = Object.entries(data.entity_summary);
+        if (key === 'news' && entries.length > 1) {
+          const maxCount = Math.max(...entries.map(([, e]) => e.count || 0));
+          if (maxCount > 0) entries = entries.filter(([, e]) => (e.count || 0) >= maxCount * 0.4);
+        }
+        entries.forEach(([id, ent]) => {
+          totalSources++;
+          const score = ent.overall_risk_score || 0;
+          if (!allEntities[id] || score > allEntities[id].score) {
+            allEntities[id] = { name: ent.name || id, score, narrative: ent.narrative || '', trend: ent.trend || 'stable' };
+          }
+          if (score > maxRisk) { maxRisk = score; maxRiskSource = sourceLabels[key] || key; }
+          if (!entitySourceScores[id]) entitySourceScores[id] = {};
+          entitySourceScores[id][key] = score;
+        });
+      }
+    });
+
+    // Scan individual article/transcript scores for true peak (entity summaries are averages)
+    if (allResults.news?.articles) {
+      allResults.news.articles.forEach(a => {
+        const score = a.risk_score || 0;
+        if (score > maxRisk) { maxRisk = score; maxRiskSource = 'News Analysis'; }
+      });
+    }
+    if (allResults.earnings_raw) {
+      allResults.earnings_raw.forEach(a => {
+        const score = a.risk_score || 0;
+        if (score > maxRisk) { maxRisk = score; maxRiskSource = 'Earnings Calls'; }
+      });
+    }
+
+    if (allResults.form_10k) totalSources += allResults.form_10k.length;
+    totalEntities = Object.keys(allEntities).length;
+
+    // Build alerts with per-source breakdown
+    let alerts = [];
+    Object.entries(allEntities).forEach(([id, ent]) => {
+      if (ent.score >= 60) {
+        alerts.push({
+          type: ent.score >= 75 ? 'critical' : 'elevated',
+          id, entity: ent.name, score: ent.score,
+          text: ent.score >= 75 ? 'Critical risk level detected' : 'Elevated risk level',
+          sourceScores: entitySourceScores[id] || {}
+        });
+      }
+    });
+
+    const activeModuleKeys = Object.keys(allResults);
+    const moduleCount = activeModuleKeys.length;
+
+    let html = `
+      <div class="summary-panel">
+        <div class="summary-timestamp">Analysis completed · ${timestamp}</div>
+        <div class="summary-title">Executive Risk Summary</div>
+        <div class="summary-text">
+          Analyzed ${totalSources} source(s) across ${moduleCount} module(s),
+          identifying ${totalEntities} financial entity/entities.
+          ${alerts.length === 0
+            ? 'Risk levels appear manageable across all analyzed sources. Continue monitoring for trend changes.'
+            : `${alerts.length} entity/entities show elevated risk signals requiring attention.`}
+        </div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-card" style="--accent-color:var(--gold)">
+          <div class="stat-label">Sources Analyzed</div>
+          <div class="stat-value">${totalSources}</div>
+          <div class="stat-sub">${moduleCount} module(s) active</div>
+        </div>
+        <div class="stat-card" style="--accent-color:${maxRisk >= 75 ? 'var(--red)' : maxRisk >= 60 ? 'var(--amber)' : 'var(--green)'}">
+          <div class="stat-label">Peak Risk Score</div>
+          <div class="stat-value">${maxRisk}<span style="font-size:14px;font-family:DM Sans;color:var(--text-dimmer)">/100</span></div>
+          <div class="stat-sub">${riskLabel(maxRisk)} risk level</div>
+          ${maxRiskSource ? `<div style="font-size:10px;color:var(--text-dimmer);margin-top:3px;">Source: ${maxRiskSource}</div>` : ''}
+        </div>
+        <div class="stat-card" style="--accent-color:${alerts.length > 0 ? 'var(--red)' : 'var(--green)'}">
+          <div class="stat-label">Risk Alerts</div>
+          <div class="stat-value">${alerts.length}</div>
+          <div class="stat-sub">${alerts.length > 0 ? 'Require attention' : 'All clear'}</div>
+        </div>
+      </div>`;
+
+    // Risk Alerts with calculation breakdown
+    html += `<div class="section-header"><div class="section-title">Risk Alerts <span class="section-title-badge">LIVE</span></div></div><div class="risk-alerts">`;
+    if (alerts.length > 0) {
+      alerts.forEach(a => {
+        const srcEntries = Object.entries(a.sourceScores);
+        const srcCount = srcEntries.length;
+        const breakdownRows = srcEntries.map(([k, v]) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
+            <div>
+              <div style="font-size:11px;color:var(--text-dim);font-weight:500;">${sourceLabels[k] || k}</div>
+              <div style="font-size:10px;color:var(--text-dimmer);margin-top:1px;">${sourceWeightNote[k] || ''}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:13px;font-weight:700;color:${riskColor(v)}">${v}<span style="font-size:10px;font-weight:400;color:var(--text-dimmer)">/100</span></div>
+              <div style="font-size:9px;color:var(--text-dimmer);text-transform:uppercase;letter-spacing:1px;">${riskLabel(v)}</div>
+            </div>
+          </div>`).join('');
+        const aggNote = srcCount > 1
+          ? `Aggregated from ${srcCount} independent source(s) — final score = peak score across all modules`
+          : `Scored from 1 source`;
+        html += `
+          <div class="risk-alert ${a.type}">
+            <div class="risk-alert-icon" style="margin-top:2px;">${a.type === 'critical' ? '⚠' : '▲'}</div>
+            <div style="flex:1;min-width:0;">
+              <div class="risk-alert-text">${a.text} — ${a.entity}</div>
+              <div class="risk-alert-sub">Final composite risk score: <strong>${a.score}/100</strong></div>
+              <div style="margin-top:10px;background:rgba(0,0,0,0.25);border-radius:6px;padding:10px 12px;">
+                <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;margin-bottom:8px;opacity:0.7;">Score Calculation Breakdown</div>
+                ${breakdownRows}
+                <div style="font-size:10px;margin-top:8px;opacity:0.6;font-style:italic;">${aggNote}</div>
+              </div>
+            </div>
+          </div>`;
+      });
+    } else {
+      html += `
+        <div class="risk-alert ok">
+          <div class="risk-alert-icon">✓</div>
+          <div>
+            <div class="risk-alert-text">Risk levels appear manageable across all sources</div>
+            <div class="risk-alert-sub">Continue monitoring for trend changes</div>
+          </div>
+        </div>`;
+    }
+    html += `</div>`;
+
+
+    // Final Conclusion — build dynamic insights from available data
+    const riskSummary = maxRisk >= 75 ? 'elevated systemic risk' : maxRisk >= 60 ? 'moderate-to-elevated risk signals' : maxRisk >= 35 ? 'moderate background risk' : 'low overall risk';
+
+    // Entity-specific insights
+    const entityInsightLines = Object.entries(allEntities).map(([id, ent]) => {
+      const srcs = Object.keys(entitySourceScores[id] || {}).map(k => sourceLabels[k]).join(', ');
+      const trendArrow = { improving: '↑', deteriorating: '↓', stable: '→' }[ent.trend] || '→';
+      const trendColor = ent.trend === 'improving' ? 'var(--green)' : ent.trend === 'deteriorating' ? 'var(--red)' : 'var(--text-dimmer)';
+      return `<div style="display:flex;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);">
+        <span style="width:6px;height:6px;border-radius:50%;background:${riskColor(ent.score)};flex-shrink:0;margin-top:5px;"></span>
+        <div style="flex:1;">
+          <span style="font-weight:600;color:var(--text);font-size:12px;">${ent.name}</span>
+          <span style="margin-left:8px;font-size:10px;font-weight:600;color:${riskColor(ent.score)};background:${riskColor(ent.score)}22;padding:1px 7px;border-radius:8px;">${riskLabel(ent.score)} · ${ent.score}/100</span>
+          <span style="margin-left:6px;font-size:11px;color:${trendColor};">${trendArrow} ${ent.trend}</span>
+          <div style="font-size:11px;color:var(--text-dimmer);margin-top:3px;">
+            ${srcs ? `Flagged by: <span style="color:var(--text-dim)">${srcs}</span> &nbsp;·&nbsp; ` : ''}
+            ${ent.narrative ? ent.narrative.slice(0, 120) + (ent.narrative.length > 120 ? '…' : '') : ''}
+          </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0;">
+          <div style="font-family:'DM Serif Display',serif;font-size:20px;color:${riskColor(ent.score)};line-height:1;">${ent.score}</div>
+          <div style="font-size:9px;color:var(--text-dimmer);text-transform:uppercase;letter-spacing:1px;">/100</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    // Module-level insights
+    const moduleInsightLines = [];
+    if (allResults.news?.articles) {
+      const na = allResults.news.articles;
+      const neg = na.filter(a => a.tone === 'negative').length;
+      const avgR = na.length ? Math.round(na.reduce((a,b) => a + (b.risk_score||0), 0) / na.length) : 0;
+      const dominant = Object.entries(na.reduce((a,b) => { a[b.tone||'neutral']=(a[b.tone||'neutral']||0)+1; return a; }, {})).sort((a,b)=>b[1]-a[1])[0];
+      moduleInsightLines.push(`<strong style="color:var(--text)">📰 News Analysis</strong> — ${na.length} article(s) processed; average risk <span style="color:${riskColor(avgR)};font-weight:600;">${avgR}/100</span>; ${neg} negative-sentiment article(s) detected; dominant tone: <em>${dominant?.[0]||'neutral'}</em>.`);
+    }
+    if (allResults.earnings_raw?.length) {
+      const severe = allResults.earnings_raw.reduce((a,b)=>a+(b.raw_data?.severe_indicator_count||0),0);
+      const moderate = allResults.earnings_raw.reduce((a,b)=>a+(b.raw_data?.moderate_indicator_count||0),0);
+      const sColor = severe > 0 ? 'var(--red)' : 'var(--green)';
+      moduleInsightLines.push(`<strong style="color:var(--text)">🎙 Earnings Calls</strong> — ${allResults.earnings_raw.length} transcript(s) analyzed; <span style="color:${sColor};font-weight:600;">${severe} severe</span> indicator(s), ${moderate} moderate indicator(s) across all transcripts.`);
+    }
+    if (allResults.annual_reports) {
+      const byYear = allResults.annual_reports.annual_reports_by_year || {};
+      const yrs = Object.keys(byYear).sort();
+      const avgRoe = yrs.length ? (yrs.reduce((a,y) => a + (parseFloat(byYear[y]?.structured_metrics?.roe||byYear[y]?.structured_metrics?.ROE)||0), 0) / yrs.length).toFixed(1) : null;
+      const avgCet1 = yrs.length ? (yrs.reduce((a,y) => a + (parseFloat(byYear[y]?.structured_metrics?.cet1_ratio||byYear[y]?.structured_metrics?.CET1_ratio)||0), 0) / yrs.length).toFixed(1) : null;
+      moduleInsightLines.push(`<strong style="color:var(--text)">📊 Annual Reports</strong> — ${yrs.length} year(s) of data (${yrs.join(', ')})${avgRoe && parseFloat(avgRoe) ? `; avg ROE <span style="color:var(--blue);font-weight:600;">${avgRoe}%</span>` : ''}${avgCet1 && parseFloat(avgCet1) ? `; avg CET1 ratio <span style="color:var(--gold);font-weight:600;">${avgCet1}%</span>` : ''}.`);
+    }
+    if (allResults.form_10k?.length) {
+      const suc = allResults.form_10k.filter(r=>r.success);
+      const avgNco = suc.length ? (suc.reduce((a,r)=>a+(parseFloat(r.normalized?.NCO_rate_pct)||0),0)/suc.length).toFixed(2) : null;
+      const avgNpa = suc.length ? (suc.reduce((a,r)=>a+(parseFloat(r.normalized?.NPA_ratio_pct)||0),0)/suc.length).toFixed(2) : null;
+      moduleInsightLines.push(`<strong style="color:var(--text)">📄 10-K Filings</strong> — ${allResults.form_10k.length} filing(s) parsed${avgNco ? `; avg NCO rate <span style="color:var(--amber);font-weight:600;">${avgNco}%</span>` : ''}${avgNpa ? `; avg NPA ratio <span style="color:var(--amber);font-weight:600;">${avgNpa}%</span>` : ''}.`);
+    }
+
+    // Final recommendation text (enhanced with entity and trend context)
+    const criticals = alerts.filter(a => a.type === 'critical').map(a => a.entity);
+    const elevated = alerts.filter(a => a.type === 'elevated').map(a => a.entity);
+    const deteriorating = Object.entries(allEntities).filter(([,e]) => e.trend === 'deteriorating').map(([,e]) => e.name);
+    let recommendation = '';
+    if (maxRisk >= 75) {
+      recommendation = `Immediate escalation is required. ` +
+        (criticals.length ? `${criticals.join(', ')} ${criticals.length > 1 ? 'are' : 'is'} showing critical risk — initiate urgent deep-dive reviews, engage risk committee, and consider reassessing current exposure limits. ` : '') +
+        (elevated.length ? `Additionally, ${elevated.join(', ')} warrant elevated monitoring. ` : '') +
+        (deteriorating.length ? `Note: ${deteriorating.join(', ')} ${deteriorating.length > 1 ? 'show' : 'shows'} a deteriorating trend — flag for next board review cycle. ` : '') +
+        `Cross-validate findings with latest regulatory filings and stress-test scenarios before any portfolio adjustments.`;
+    } else if (maxRisk >= 60) {
+      recommendation = `Enhanced monitoring is advised across the portfolio. ` +
+        (elevated.length ? `${elevated.join(', ')} ${elevated.length > 1 ? 'exhibit' : 'exhibits'} elevated signals — increase surveillance frequency, set automated alert thresholds, and schedule a focused review before the next reporting cycle. ` : '') +
+        (deteriorating.length ? `${deteriorating.join(', ')} ${deteriorating.length > 1 ? 'are' : 'is'} on a deteriorating trend, requiring early-warning dashboards and contingency documentation. ` : '') +
+        `Reassess counterparty limits and validate against recent earnings disclosures and macro indicators.`;
+    } else {
+      recommendation = `Routine monitoring is sufficient at this time. ` +
+        (Object.keys(allEntities).length ? `All ${Object.keys(allEntities).length} entity/entities are within acceptable risk thresholds. ` : '') +
+        `Continue standard observation cadence and reassess upon new data ingestion or material market events. ` +
+        `Consider expanding the data source coverage (add news articles, earnings transcripts, or additional 10-K filings) to improve confidence for the next review cycle.`;
+    }
+
+    html += `
+      <div class="section-header"><div class="section-title">Final Conclusion &amp; Analysis</div></div>
+      <div class="summary-panel">
+        <div class="summary-title" style="margin-bottom:12px;">
+          Overall Verdict: <span style="color:${riskColor(maxRisk)}">${riskLabel(maxRisk)} Risk</span>
+        </div>
+        <div class="summary-text" style="margin-bottom:16px;">
+          Based on <strong style="color:var(--text)">${moduleCount} module(s)</strong> covering <strong style="color:var(--text)">${totalSources} data source(s)</strong>, the assessed portfolio exhibits <strong style="color:var(--text)">${riskSummary}</strong> with a peak composite score of <strong style="color:${riskColor(maxRisk)}">${maxRisk}/100</strong>${maxRiskSource ? ` (source: <em>${maxRiskSource}</em>)` : ''}.
+          ${totalEntities > 0 ? `<strong style="color:var(--text)">${totalEntities}</strong> financial entity/entities were identified, of which <strong style="color:${alerts.length > 0 ? riskColor(70) : 'var(--green)'}"> ${alerts.length > 0 ? alerts.length + ' require' : 'none require'} immediate attention</strong>.` : ''}
+        </div>
+
+        ${totalEntities > 0 ? `
+        <div style="margin-bottom:18px;">
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-dimmer);font-weight:600;margin-bottom:8px;">Entity Risk Summary</div>
+          <div style="display:flex;flex-direction:column;">
+            ${entityInsightLines}
+          </div>
+        </div>` : ''}
+
+        ${moduleInsightLines.length > 0 ? `
+        <div style="margin-bottom:18px;">
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-dimmer);font-weight:600;margin-bottom:8px;">Module Insights</div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            ${moduleInsightLines.map(l => `<div style="font-size:12px;color:var(--text-dim);line-height:1.65;padding:6px 10px;background:var(--surface2);border-radius:6px;">${l}</div>`).join('')}
+          </div>
+        </div>` : ''}
+
+        <div style="background:var(--surface2);border-left:3px solid ${riskColor(maxRisk)};border-radius:0 6px 6px 0;padding:14px 18px;">
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-dimmer);margin-bottom:6px;font-weight:600;">Recommendation</div>
+          <div style="font-size:13px;color:var(--text-dim);line-height:1.75;">${recommendation}</div>
+        </div>
+      </div>`;
+
+    // Download
+    html += `
+      <div class="download-row" style="flex-wrap:wrap;gap:10px;">
+        <button class="btn-run" onclick="downloadResults()" style="font-size:13px;padding:10px 20px;">
+          ⬇ Download ZIP
+        </button>
+        <button class="btn-run" onclick="downloadPDFReport()" style="font-size:13px;padding:10px 20px;background:var(--surface2);color:var(--gold);border:1px solid rgba(201,168,76,0.4);">
+          📄 Download PDF Report
+        </button>
+        <span style="font-size:11px;color:var(--text-dimmer);align-self:center;">ZIP = raw JSON · PDF = formatted full report</span>
+      </div>`;
+
+    document.getElementById('results-content').innerHTML = html;
+  }
+
+  // ── DOUGHNUT CENTER LABEL PLUGIN ──
+  Chart.register({
+    id: 'centerLabel',
+    afterDraw(chart) {
+      if (chart.config.type !== 'doughnut') return;
+      const label = chart.options.plugins?.centerLabel;
+      if (!label) return;
+      const { ctx, chartArea: { left, right, top, bottom } } = chart;
+      const cx = (left + right) / 2;
+      const cy = (top + bottom) / 2;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const lines = label.split('\n');
+      lines.forEach((line, i) => {
+        const y = cy + (i - (lines.length - 1) / 2) * 15;
+        if (i === 0) {
+          ctx.font = '600 11px DM Sans, sans-serif';
+          ctx.fillStyle = '#e8eaf0';
+        } else {
+          ctx.font = '10px DM Sans, sans-serif';
+          ctx.fillStyle = '#8892a4';
+        }
+        ctx.fillText(line, cx, y);
+      });
+      ctx.restore();
+    }
+  });
+
+  // ── CHART OPTIONS ──
+  function chartOpts({ max, yLabel, stacked = false } = {}) {
+    return {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#181c2e',
+          borderColor: 'rgba(255,255,255,0.15)',
+          borderWidth: 1,
+          titleColor: '#e8eaf0',
+          bodyColor: '#b0bec5',
+          padding: 10,
+          titleFont: { family: 'DM Sans', size: 12 },
+          bodyFont: { family: 'JetBrains Mono', size: 11 }
+        }
+      },
+      scales: {
+        x: {
+          stacked,
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          ticks: { color: '#b0bec5', font: { family: 'DM Sans', size: 11 } }
+        },
+        y: {
+          stacked,
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          ticks: { color: '#b0bec5', font: { family: 'JetBrains Mono', size: 10 } },
+          title: { display: !!yLabel, text: yLabel, color: '#8892a4', font: { size: 10 } },
+          ...(max ? { max } : {})
+        }
+      }
+    };
+  }
+
+  // ── RENDER 10K ──
+  function render10K(results) {
+    if (!results || results.length === 0) {
+      document.getElementById('tenk-content').innerHTML = '<div class="empty-state"><div class="empty-state-icon">📄</div><div class="empty-state-title">No 10-K data</div><div class="empty-state-text">No valid 10-K filings were processed.</div></div>';
+      return;
+    }
+
+    const success = results.filter(r => r.success);
+    const failed = results.filter(r => !r.success);
+
+    let html = `
+      <div class="stat-row">
+        <div class="stat-card" style="--accent-color:var(--gold)">
+          <div class="stat-label">Filings Parsed</div>
+          <div class="stat-value">${results.length}</div>
+          <div class="stat-sub">${success.length} successful</div>
+        </div>
+        <div class="stat-card" style="--accent-color:var(--green)">
+          <div class="stat-label">Banks Detected</div>
+          <div class="stat-value">${[...new Set(success.map(r => r.bank))].filter(Boolean).length}</div>
+          <div class="stat-sub">Unique institutions</div>
+        </div>
+        <div class="stat-card" style="--accent-color:var(--blue)">
+          <div class="stat-label">Tables Processed</div>
+          <div class="stat-value">${success.reduce((a, r) => a + (r.tables_processed || 0), 0)}</div>
+          <div class="stat-sub">Financial data tables</div>
+        </div>
+        <div class="stat-card" style="--accent-color:${failed.length > 0 ? 'var(--red)' : 'var(--green)'}">
+          <div class="stat-label">Failed Fetches</div>
+          <div class="stat-value">${failed.length}</div>
+          <div class="stat-sub">${failed.length === 0 ? 'All successful' : 'Check URLs'}</div>
+        </div>
+      </div>`;
+
+    // Metrics table
+    const metricRows = [
+      { key: 'bank', label: 'Bank' },
+      { key: 'year', label: 'Fiscal Year' },
+      { key: 'raw.NCO', label: 'Raw NCO ($B)' },
+      { key: 'raw.ACL', label: 'Raw ACL ($B)' },
+      { key: 'raw.LOANS', label: 'Raw Loans ($B)' },
+      { key: 'raw.NPA', label: 'Raw NPA ($B)' },
+      { key: 'norm.NCO_rate_pct', label: 'NCO Rate (%)' },
+      { key: 'norm.Allowance_to_loans_pct', label: 'Allowance / Loans (%)' },
+      { key: 'norm.NPA_ratio_pct', label: 'NPA Ratio (%)' },
+      { key: 'norm.ACL_to_NPA_ratio', label: 'ACL / NPA' },
+      { key: 'norm.ACL_to_NCO_ratio', label: 'ACL / NCO' },
+    ];
+
+    html += `
+      <div class="section-header"><div class="section-title">Extracted Metrics <span class="section-title-badge">10-K</span></div></div>
+      <div class="metric-table-card">
+        <div class="metric-table-header"><div class="metric-table-title">Year-over-Year Credit Metrics</div></div>
+        <div class="metric-table-wrap">
+          <table>
+            <thead><tr><th>Metric</th>${success.map(r => `<th>${r.bank || '?'} ${r.year || ''}</th>`).join('')}</tr></thead>
+            <tbody>`;
+
+    metricRows.forEach(row => {
+      html += `<tr><td>${row.label}</td>`;
+      success.forEach(r => {
+        let val = '—';
+        if (row.key.startsWith('raw.')) val = fmt(r.raw_extracted?.[row.key.split('.')[1]]);
+        else if (row.key.startsWith('norm.')) val = fmt(r.normalized?.[row.key.split('.')[1]]);
+        else val = r[row.key] || '—';
+        html += `<td class="val-neutral">${val}</td>`;
+      });
+      html += `</tr>`;
+    });
+
+    html += `</tbody></table></div></div>`;
+
+    // Charts
+    if (success.length > 0) {
+      const years = success.map(r => `${r.bank || '?'} ${r.year || ''}`);
+      const ncoRates = success.map(r => parseFloat(r.normalized?.NCO_rate_pct) || 0);
+      const npaRatios = success.map(r => parseFloat(r.normalized?.NPA_ratio_pct) || 0);
+      const allowance = success.map(r => parseFloat(r.normalized?.Allowance_to_loans_pct) || 0);
+
+      html += `
+        <div class="section-header"><div class="section-title">Visual Analysis</div></div>
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-title">NCO Rate & NPA Ratio</div>
+            <div class="chart-subtitle">Net charge-off rate vs nonperforming asset ratio (%)</div>
+            <div class="chart-container"><canvas id="chart-tenk-rates"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Allowance to Loans Ratio</div>
+            <div class="chart-subtitle">ACL as a percentage of total loans (%)</div>
+            <div class="chart-container"><canvas id="chart-tenk-allowance"></canvas></div>
+          </div>
+        </div>`;
+
+      setTimeout(() => {
+        destroyChart('tenk-rates');
+        charts['tenk-rates'] = new Chart(document.getElementById('chart-tenk-rates'), {
+          type: 'bar',
+          data: {
+            labels: years,
+            datasets: [
+              { label: 'NCO Rate (%)', data: ncoRates, backgroundColor: 'rgba(201,168,76,0.65)', borderColor: '#c9a84c', borderWidth: 1.5, borderRadius: 4, maxBarThickness: 18, categoryPercentage: 0.5, barPercentage: 0.8 },
+              { label: 'NPA Ratio (%)', data: npaRatios, backgroundColor: 'rgba(96,165,250,0.65)', borderColor: '#60a5fa', borderWidth: 1.5, borderRadius: 4, maxBarThickness: 18, categoryPercentage: 0.5, barPercentage: 0.8 }
+            ]
+          },
+          options: { ...chartOpts({ yLabel: 'Percent (%)' }), plugins: { ...chartOpts().plugins, legend: { labels: { color: '#b0bec5', font: { family: 'DM Sans', size: 11 } } } } }
+        });
+
+        destroyChart('tenk-allowance');
+        charts['tenk-allowance'] = new Chart(document.getElementById('chart-tenk-allowance'), {
+          type: 'line',
+          data: {
+            labels: years,
+            datasets: [{
+              data: allowance,
+              borderColor: '#c9a84c',
+              backgroundColor: 'rgba(201,168,76,0.18)',
+              borderWidth: 2.5,
+              tension: 0.3,
+              fill: true,
+              pointBackgroundColor: '#c9a84c',
+              pointBorderColor: '#0a0c12',
+              pointBorderWidth: 2,
+              pointRadius: 6,
+            }]
+          },
+          options: chartOpts({ yLabel: 'Allowance / Loans (%)' })
+        });
+      }, 50);
+    }
+
+    html += `<details><summary>📋 Raw JSON</summary><pre>${JSON.stringify(results, null, 2)}</pre></details>`;
+    document.getElementById('tenk-content').innerHTML = html;
+  }
+
+  // ── RENDER NEWS ──
+  function renderNews(data) {
+    const entities = data.entity_summary || {};
+    const articles = data.articles || [];
+
+    if (Object.keys(entities).length === 0 && articles.length === 0) {
+      document.getElementById('news-content').innerHTML = '<div class="empty-state"><div class="empty-state-icon">📰</div><div class="empty-state-title">No news data</div><div class="empty-state-text">No valid news articles were analyzed. Check your URLs and API key.</div></div>';
+      return;
+    }
+
+    const avgRisk = articles.length ? Math.round(articles.reduce((a, b) => a + (b.risk_score || 0), 0) / articles.length) : 0;
+    const tones = articles.reduce((a, b) => { a[b.tone || 'neutral'] = (a[b.tone || 'neutral'] || 0) + 1; return a; }, {});
+
+    let html = `
+      <div class="stat-row">
+        <div class="stat-card" style="--accent-color:var(--gold)">
+          <div class="stat-label">Articles Analyzed</div>
+          <div class="stat-value">${articles.length}</div>
+        </div>
+        <div class="stat-card" style="--accent-color:var(--blue)">
+          <div class="stat-label">Banks Identified</div>
+          <div class="stat-value">${Object.keys(entities).length}</div>
+        </div>
+        <div class="stat-card" style="--accent-color:${riskColor(avgRisk)}">
+          <div class="stat-label">Avg Risk Score</div>
+          <div class="stat-value">${avgRisk}<span style="font-size:14px;font-family:DM Sans;color:var(--text-dimmer)">/100</span></div>
+          <div class="stat-sub">${riskLabel(avgRisk)}</div>
+        </div>
+        <div class="stat-card" style="--accent-color:var(--green)">
+          <div class="stat-label">Dominant Tone</div>
+          <div class="stat-value" style="font-size:20px;">${Object.entries(tones).sort((a, b) => b[1] - a[1])[0]?.[0] || '—'}</div>
+        </div>
+      </div>`;
+
+    // Entity Cards
+    if (Object.keys(entities).length > 0) {
+      html += `<div class="section-header"><div class="section-title">Bank Risk Profiles <span class="section-title-badge">NEWS</span></div></div><div class="entities-grid">`;
+      Object.entries(entities).forEach(([id, ent]) => {
+        const color = riskColor(ent.overall_risk_score);
+        const sectors = Object.keys(ent.sector_heatmap || {}).slice(0, 3);
+        html += `
+          <div class="entity-card">
+            <div class="entity-card-top">
+              <div><div class="entity-ticker">${id}</div><div class="entity-name">${ent.name}</div></div>
+              <div class="risk-gauge">
+                <div class="risk-score-num" style="color:${color}">${ent.overall_risk_score}</div>
+                <div class="risk-score-label">Risk Score</div>
+              </div>
+            </div>
+            <div class="risk-bar-bg"><div class="risk-bar-fill" style="width:${ent.overall_risk_score}%;background:${color}"></div></div>
+            <div class="entity-meta">
+              <span class="meta-pill" style="background:rgba(201,168,76,0.12);color:var(--gold)">${riskLabel(ent.overall_risk_score)}</span>
+              <span class="meta-pill" style="background:var(--surface2);color:var(--text-dim)">${ent.count || 0} articles</span>
+              <span class="meta-pill" style="background:var(--surface2);color:var(--text-dim)">${toneIcon(ent.trend)} ${ent.trend}</span>
+            </div>
+            ${sectors.length ? `<div class="entity-meta" style="margin-top:6px;">${sectors.map(s => `<span class="meta-pill" style="background:var(--blue-dim);color:var(--blue)">${s}</span>`).join('')}</div>` : ''}
+            ${ent.narrative ? `<div class="entity-narrative">${ent.narrative}</div>` : ''}
+          </div>`;
+      });
+      html += `</div>`;
+    }
+
+    // Articles Table
+    if (articles.length > 0) {
+      html += `
+        <div class="section-header"><div class="section-title">Article Breakdown</div></div>
+        <div class="metric-table-card">
+          <div class="metric-table-header"><div class="metric-table-title">Per-Article Analysis</div></div>
+          <div class="metric-table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Headline</th><th>Date</th><th>Banks</th><th>Tone</th><th>Risk</th><th>Severity</th></tr></thead>
+              <tbody>`;
+      articles.forEach((a, i) => {
+        const rColor = riskColor(a.risk_score || 0);
+        html += `
+          <tr>
+            <td style="color:var(--text-dimmer)">${i + 1}</td>
+            <td style="font-family:DM Sans;max-width:280px;white-space:normal;font-size:11px">${a.headline || a.source_url?.slice(0, 60) || '—'}</td>
+            <td>${a.date || a.year || '—'}</td>
+            <td>${(a.linked_banks || []).join(', ') || '—'}</td>
+            <td>${a.tone || '—'}</td>
+            <td><span style="color:${rColor};font-weight:600">${a.risk_score || 0}</span></td>
+            <td>${a.severity || '—'}</td>
+          </tr>`;
+      });
+      html += `</tbody></table></div></div>`;
+    }
+
+    // Chart: risk by article
+    if (articles.length > 0) {
+      html += `
+        <div class="section-header"><div class="section-title">Sentiment Chart</div></div>
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-title">Article Risk Scores</div>
+            <div class="chart-subtitle">Risk score per analyzed article</div>
+            <div class="chart-container"><canvas id="chart-news-risk"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Tone Distribution</div>
+            <div class="chart-subtitle">Sentiment breakdown across articles</div>
+            <div class="chart-container"><canvas id="chart-news-tone"></canvas></div>
+          </div>
+        </div>`;
+
+      setTimeout(() => {
+        const labels = articles.map((a, i) => a.headline ? a.headline.slice(0, 20) + '...' : `Article ${i + 1}`);
+        const scores = articles.map(a => a.risk_score || 0);
+        const barColors = scores.map(s => riskColor(s));
+
+        destroyChart('news-risk');
+        charts['news-risk'] = new Chart(document.getElementById('chart-news-risk'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              data: scores,
+              backgroundColor: 'rgba(201,168,76,0.65)',
+              borderColor: '#c9a84c',
+              borderWidth: 1.5,
+              borderRadius: 4,
+              maxBarThickness: 18,
+              categoryPercentage: 0.5,
+              barPercentage: 0.8,
+            }]
+          },
+          options: chartOpts({ max: 100, yLabel: 'Risk Score' })
+        });
+
+        const toneColors = { positive: '#22c55e', negative: '#ef4444', neutral: '#60a5fa', mixed: '#f59e0b' };
+        const toneEntries = Object.entries(tones);
+        destroyChart('news-tone');
+        charts['news-tone'] = new Chart(document.getElementById('chart-news-tone'), {
+          type: 'doughnut',
+          data: {
+            labels: toneEntries.map(([k]) => k),
+            datasets: [{
+              data: toneEntries.map(([, v]) => v),
+              backgroundColor: toneEntries.map(([k]) => (toneColors[k] || '#8892a4') + '88'),
+              borderColor: toneEntries.map(([k]) => toneColors[k] || '#8892a4'),
+              borderWidth: 2,
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#b0bec5', font: { family: 'DM Sans', size: 11 } } },
+              centerLabel: 'Sentiment\nBreakdown'
+            },
+            cutout: '60%'
+          }
+        });
+      }, 50);
+    }
+
+    html += `<details><summary>📋 Raw JSON</summary><pre>${JSON.stringify(data, null, 2)}</pre></details>`;
+    document.getElementById('news-content').innerHTML = html;
+  }
+
+  // ── RENDER ANNUAL ──
+  function renderAnnual(data) {
+    const byYear = data.annual_reports_by_year || {};
+    const entitySummary = data.entity_summary || {};
+
+    if (Object.keys(byYear).length === 0) {
+      document.getElementById('annual-content').innerHTML = '<div class="empty-state"><div class="empty-state-icon">📊</div><div class="empty-state-title">No annual report data</div><div class="empty-state-text">No metrics were extracted from the uploaded PDFs.</div></div>';
+      return;
+    }
+
+    const years = Object.keys(byYear).sort();
+
+    let html = `
+      <div class="stat-row">
+        <div class="stat-card" style="--accent-color:var(--gold)">
+          <div class="stat-label">Years Covered</div>
+          <div class="stat-value">${years.length}</div>
+          <div class="stat-sub">${years.join(', ')}</div>
+        </div>
+        <div class="stat-card" style="--accent-color:var(--blue)">
+          <div class="stat-label">Tables Extracted</div>
+          <div class="stat-value">${years.reduce((a, y) => a + (byYear[y]?.raw_extraction?.tables_count || 0), 0)}</div>
+        </div>
+        <div class="stat-card" style="--accent-color:var(--amber)">
+          <div class="stat-label">Modules Active</div>
+          <div class="stat-value">4</div>
+          <div class="stat-sub">Full extraction pipeline</div>
+        </div>
+      </div>`;
+
+    // Metric rows — ROA excluded; filter out rows with no data across any year
+    const allMetricDefs = [
+      { key: 'nco', label: 'NCO' }, { key: 'acl', label: 'ACL' }, { key: 'loans', label: 'Loans' },
+      { key: 'npa', label: 'NPA' }, { key: 'nco_rate', label: 'NCO Rate (%)' },
+      { key: 'npa_ratio', label: 'NPA Ratio (%)' },
+      { key: 'roe', label: 'ROE (%)' }, { key: 'cet1_ratio', label: 'CET1 Ratio (%)' },
+      { key: 'tier1_ratio', label: 'Tier 1 Ratio (%)' },
+      { key: 'total_assets', label: 'Total Assets' }, { key: 'total_deposits', label: 'Total Deposits' },
+    ];
+
+    // Only keep metrics that have at least one non-zero value across all years
+    const metricDefs = allMetricDefs.filter(({ key }) =>
+      years.some(y => {
+        const m = byYear[y]?.structured_metrics || {};
+        const raw = m[key] || m[key.toUpperCase()] || '';
+        const n = parseFloat(raw);
+        return !isNaN(n) && n !== 0;
+      })
+    );
+
+    html += `
+      <div class="section-header"><div class="section-title">Annual Financial Metrics <span class="section-title-badge">ANNUAL REPORT</span></div></div>
+      <div class="metric-table-card">
+        <div class="metric-table-header"><div class="metric-table-title">Multi-Year Extracted Metrics</div></div>
+        <div class="metric-table-wrap">
+          <table>
+            <thead><tr><th>Metric</th>${years.map(y => `<th>${y}</th>`).join('')}</tr></thead>
+            <tbody>`;
+
+    metricDefs.forEach(({ key, label }) => {
+      html += `<tr><td>${label}</td>`;
+      years.forEach(y => {
+        const m = byYear[y]?.structured_metrics || {};
+        const val = m[key] || m[key.toUpperCase()] || '';
+        html += `<td class="val-neutral">${fmt(val)}</td>`;
+      });
+      html += `</tr>`;
+    });
+
+    // Score rows — only show if at least one year has a value
+    ['credit_quality_score', 'profitability_score', 'capital_adequacy_score'].forEach(k => {
+      const hasData = years.some(y => {
+        const val = byYear[y]?.calculated_metrics?.[k];
+        const n = parseFloat(val);
+        return !isNaN(n) && n !== 0;
+      });
+      if (!hasData) return;
+      html += `<tr><td>${k.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</td>`;
+      years.forEach(y => {
+        const val = byYear[y]?.calculated_metrics?.[k];
+        const n = parseFloat(val);
+        const cls = isNaN(n) ? '' : n >= 70 ? 'val-positive' : n <= 40 ? 'val-negative' : 'val-warning';
+        html += `<td class="${cls}">${fmt(val)}</td>`;
+      });
+      html += `</tr>`;
+    });
+
+    html += `</tbody></table></div></div>`;
+
+    // Charts — ROA removed, ROE only
+    const roeData = years.map(y => parseFloat(byYear[y]?.structured_metrics?.roe || byYear[y]?.structured_metrics?.ROE) || 0);
+    const cet1Data = years.map(y => parseFloat(byYear[y]?.structured_metrics?.cet1_ratio || byYear[y]?.structured_metrics?.CET1_ratio) || 0);
+
+    html += `
+      <div class="section-header"><div class="section-title">Performance Charts</div></div>
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">Return on Equity (ROE)</div>
+          <div class="chart-subtitle">ROE trend over time (%)</div>
+          <div class="chart-container"><canvas id="chart-annual-returns"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Capital Adequacy (CET1)</div>
+          <div class="chart-subtitle">CET1 ratio trend over time (%)</div>
+          <div class="chart-container"><canvas id="chart-annual-capital"></canvas></div>
+        </div>
+      </div>`;
+
+    setTimeout(() => {
+      destroyChart('annual-returns');
+      charts['annual-returns'] = new Chart(document.getElementById('chart-annual-returns'), {
+        type: 'line',
+        data: {
+          labels: years,
+          datasets: [
+            { label: 'ROE (%)', data: roeData, borderColor: '#60a5fa', backgroundColor: 'rgba(96,165,250,0.15)', borderWidth: 2.5, tension: 0.3, fill: true, pointBackgroundColor: '#60a5fa', pointBorderColor: '#0a0c12', pointBorderWidth: 2, pointRadius: 6 }
+          ]
+        },
+        options: chartOpts({ yLabel: 'ROE (%)' })
+      });
+
+      destroyChart('annual-capital');
+      charts['annual-capital'] = new Chart(document.getElementById('chart-annual-capital'), {
+        type: 'bar',
+        data: {
+          labels: years,
+          datasets: [{
+            data: cet1Data,
+            backgroundColor: 'rgba(201,168,76,0.65)',
+            borderColor: '#c9a84c',
+            borderWidth: 1.5,
+            borderRadius: 4,
+            maxBarThickness: 18,
+            categoryPercentage: 0.5,
+            barPercentage: 0.8,
+          }]
+        },
+        options: chartOpts({ yLabel: 'CET1 Ratio (%)' })
+      });
+    }, 50);
+
+    // Entity narratives
+    if (Object.keys(entitySummary).length > 0) {
+      html += `<div class="section-header"><div class="section-title">Entity Narratives</div></div><div class="entities-grid">`;
+      Object.entries(entitySummary).forEach(([id, ent]) => {
+        const score = ent.overall_risk_score || 0;
+        const color = riskColor(score);
+        html += `
+          <div class="entity-card">
+            <div class="entity-card-top">
+              <div><div class="entity-ticker">${id}</div><div class="entity-name">${ent.name || id} · ${ent.year || ''}</div></div>
+              <div class="risk-gauge"><div class="risk-score-num" style="color:${color}">${Math.round(score)}</div><div class="risk-score-label">Risk Score</div></div>
+            </div>
+            <div class="risk-bar-bg"><div class="risk-bar-fill" style="width:${score}%;background:${color}"></div></div>
+            ${ent.narrative ? `<div class="entity-narrative">${ent.narrative}</div>` : ''}
+          </div>`;
+      });
+      html += `</div>`;
+    }
+
+    html += `<details><summary>📋 Raw JSON</summary><pre>${JSON.stringify(data, null, 2)}</pre></details>`;
+    document.getElementById('annual-content').innerHTML = html;
+  }
+
+  // ── RENDER EARNINGS ──
+  function renderEarnings(data) {
+    const articles = data.articles || [];
+    const aggregated = data.aggregated || {};
+    const entities = aggregated.entity_summary || {};
+
+    let html = `
+      <div class="stat-row">
+        <div class="stat-card" style="--accent-color:var(--gold)">
+          <div class="stat-label">Transcripts</div>
+          <div class="stat-value">${articles.length}</div>
+        </div>
+        <div class="stat-card" style="--accent-color:var(--red)">
+          <div class="stat-label">Severe Indicators</div>
+          <div class="stat-value">${articles.reduce((a, b) => a + (b.raw_data?.severe_indicator_count || 0), 0)}</div>
+        </div>
+        <div class="stat-card" style="--accent-color:var(--amber)">
+          <div class="stat-label">Moderate Indicators</div>
+          <div class="stat-value">${articles.reduce((a, b) => a + (b.raw_data?.moderate_indicator_count || 0), 0)}</div>
+        </div>
+      </div>`;
+
+    // Per-transcript table
+    if (articles.length > 0) {
+      html += `
+        <div class="section-header"><div class="section-title">Transcript Analysis <span class="section-title-badge">EARNINGS</span></div></div>
+        <div class="metric-table-card">
+          <div class="metric-table-header"><div class="metric-table-title">Per-Transcript Metrics</div></div>
+          <div class="metric-table-wrap">
+            <table>
+              <thead><tr><th>File</th><th>Year</th><th>Risk</th><th>Severity</th><th>Tone</th><th>Severe</th><th>Moderate</th><th>Sectors</th></tr></thead>
+              <tbody>`;
+      articles.forEach(a => {
+        const color = riskColor(a.risk_score || 0);
+        html += `
+          <tr>
+            <td style="font-family:DM Sans;max-width:200px;white-space:normal;font-size:11px">${a.headline || '—'}</td>
+            <td>${a.year || '—'}</td>
+            <td><span style="color:${color};font-weight:600">${a.risk_score || 0}</span></td>
+            <td>${a.severity_label || a.severity || '—'}</td>
+            <td>${a.tone || '—'}</td>
+            <td class="${(a.raw_data?.severe_indicator_count || 0) > 0 ? 'val-negative' : ''}">${a.raw_data?.severe_indicator_count || 0}</td>
+            <td class="${(a.raw_data?.moderate_indicator_count || 0) > 0 ? 'val-warning' : ''}">${a.raw_data?.moderate_indicator_count || 0}</td>
+            <td style="font-family:DM Sans;font-size:10px;white-space:normal">${(a.sectors || []).join(', ') || '—'}</td>
+          </tr>`;
+      });
+      html += `</tbody></table></div></div>`;
+    }
+
+    // Sector Heatmap
+    const allSectors = {};
+    articles.forEach(a => {
+      Object.entries(a.raw_data?.sector_mentions || {}).forEach(([s, c]) => {
+        allSectors[s] = (allSectors[s] || 0) + c;
+      });
+    });
+
+    if (Object.keys(allSectors).length > 0) {
+      const maxSector = Math.max(...Object.values(allSectors));
+      const sectorColors = {
+        'Credit Risk': '#ef4444', 'Liquidity / Funding': '#60a5fa',
+        'Capital / Earnings': '#22c55e', 'Regulatory / Legal': '#f59e0b',
+        'Operational Risk': '#a78bfa', 'Market / Trading Risk': '#fb923c'
+      };
+
+      html += `
+        <div class="section-header"><div class="section-title">Sector Risk Heatmap</div></div>
+        <div class="chart-card" style="margin-bottom:16px;">
+          <div class="chart-title">Sector Mention Frequency</div>
+          <div class="chart-subtitle">Number of keyword matches per risk sector across all transcripts</div>
+          <div class="sector-grid" style="margin-top:16px;">`;
+      Object.entries(allSectors).sort((a, b) => b[1] - a[1]).forEach(([sector, count]) => {
+        const intensity = count / maxSector;
+        const color = sectorColors[sector] || '#8892a4';
+        const bg = color + Math.round(intensity * 80 + 20).toString(16).padStart(2, '0');
+        html += `
+          <div class="sector-cell" style="background:${bg}20;border:1px solid ${color}40">
+            <div class="sector-cell-name">${sector}</div>
+            <div class="sector-cell-score" style="color:${color}">${count}</div>
+          </div>`;
+      });
+      html += `</div></div>`;
+    }
+
+
+    // Chart
+    if (articles.length > 0) {
+      html += `
+        <div class="section-header"><div class="section-title">Risk & Indicator Chart</div></div>
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-title">Risk Score per Transcript</div>
+            <div class="chart-subtitle">Composite risk score for each uploaded PDF</div>
+            <div class="chart-container"><canvas id="chart-earnings-risk"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Indicator Breakdown</div>
+            <div class="chart-subtitle">Severe / Moderate indicators across all transcripts</div>
+            <div class="chart-container"><canvas id="chart-earnings-indicators"></canvas></div>
+          </div>
+        </div>`;
+
+      setTimeout(() => {
+        const labels = articles.map((a, i) => a.headline ? a.headline.slice(0, 16) + '…' : `T${i + 1}`);
+        const scores = articles.map(a => a.risk_score || 0);
+
+        destroyChart('earnings-risk');
+        charts['earnings-risk'] = new Chart(document.getElementById('chart-earnings-risk'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              data: scores,
+              backgroundColor: 'rgba(201,168,76,0.65)',
+              borderColor: '#c9a84c',
+              borderWidth: 1.5,
+              borderRadius: 4,
+              maxBarThickness: 18,
+              categoryPercentage: 0.5,
+              barPercentage: 0.8,
+            }]
+          },
+          options: chartOpts({ max: 100, yLabel: 'Risk Score' })
+        });
+
+        destroyChart('earnings-indicators');
+        charts['earnings-indicators'] = new Chart(document.getElementById('chart-earnings-indicators'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Severe', data: articles.map(a => a.raw_data?.severe_indicator_count || 0), backgroundColor: 'rgba(239,68,68,0.7)', borderColor: '#ef4444', borderWidth: 1.5, borderRadius: 3, maxBarThickness: 14, categoryPercentage: 0.5, barPercentage: 0.8 },
+              { label: 'Moderate', data: articles.map(a => a.raw_data?.moderate_indicator_count || 0), backgroundColor: 'rgba(245,158,11,0.7)', borderColor: '#f59e0b', borderWidth: 1.5, borderRadius: 3, maxBarThickness: 14, categoryPercentage: 0.5, barPercentage: 0.8 },
+            ]
+          },
+          options: { ...chartOpts({ yLabel: 'Count', stacked: true }), plugins: { ...chartOpts().plugins, legend: { labels: { color: '#b0bec5', font: { family: 'DM Sans', size: 11 } } } } }
+        });
+      }, 50);
+    }
+
+    html += `<details><summary>📋 Raw JSON</summary><pre>${JSON.stringify(data, null, 2)}</pre></details>`;
+    document.getElementById('earnings-content').innerHTML = html;
+  }
+
+  // ── DOWNLOAD PDF ──
+  function downloadPDFReport() {
+    if (!window.jspdf) { showToast('PDF library not ready — please refresh and try again.', 'error'); return; }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const PW = 210, PH = 297, M = 16, CW = PW - M * 2;
+    let y = M;
+
+    // Color palettes (R,G,B)
+    const Cg = [177,140,45], Cd = [15,20,35], Csl = [50,65,95], Cdm = [100,115,135],
+          Cbg = [248,249,252], Csf = [237,240,248], Cbr = [210,215,225], Cwh = [255,255,255],
+          Cre = [195,50,50], Cam = [175,115,20], Cgr = [30,135,75], Cbl = [50,100,190];
+
+    const rLbl = s => s >= 75 ? 'Critical' : s >= 60 ? 'Elevated' : s >= 35 ? 'Moderate' : 'Low';
+    const rClr = s => s >= 75 ? Cre : s >= 60 ? Cam : s >= 35 ? Cbl : Cgr;
+
+    function chk(n=20) { if (y + n > PH - M - 8) newPage(); }
+    function sp(h=4) { y += h; }
+
+    function newPage() {
+      doc.addPage(); y = M + 14;
+      doc.setFillColor(...Cg); doc.rect(0, 0, PW, 9, 'F');
+      doc.setFontSize(7); doc.setFont('helvetica','bold'); doc.setTextColor(...Cd);
+      doc.text('FITCH — FINANCIAL ANALYSIS REPORT', M, 6);
+      doc.setFont('helvetica','normal'); doc.setTextColor(...Cdm);
+      doc.text(new Date().toLocaleDateString(), PW-M, 6, { align:'right' });
+      const pg = doc.internal.getNumberOfPages();
+      doc.text('Page ' + pg, PW/2, PH-4, { align:'center' });
+    }
+
+    function secHdr(title, sub) {
+      chk(16); sp(2);
+      doc.setFillColor(...Cg); doc.rect(M, y, 3, sub?10:7, 'F');
+      doc.setFontSize(12); doc.setFont('helvetica','bold'); doc.setTextColor(...Cd);
+      doc.text(title, M+6, y+(sub?5.5:5));
+      if (sub) { doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(...Cdm); doc.text(sub, M+6, y+9.5); }
+      y += sub ? 14 : 10;
+    }
+
+    function para(text, opts={}) {
+      const lw = opts.maxW || CW, ind = opts.indent||0, col = opts.color||Csl, sz = opts.size||9;
+      doc.setFontSize(sz); doc.setFont('helvetica', opts.bold?'bold':'normal'); doc.setTextColor(...col);
+      doc.splitTextToSize(text, lw-ind).forEach(l => { chk(6); doc.text(l, M+ind, y); y+=5.5; });
+      y+=1;
+    }
+
+    function bullet(lbl, val, vc=null) {
+      chk(7); doc.setFillColor(...Cg); doc.circle(M+2, y-1.5, 1, 'F');
+      doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(...Csl);
+      doc.text(lbl+': ', M+5, y);
+      const lx = M+5+doc.getTextWidth(lbl+': ');
+      doc.setFont('helvetica','normal'); doc.setTextColor(...(vc||Cdm));
+      doc.splitTextToSize(val, CW-5-doc.getTextWidth(lbl+': ')).forEach((l,i) => {
+        if (i>0) { chk(5.5); y+=5.5; }
+        doc.text(l, i===0?lx:M+5+doc.getTextWidth(lbl+': '), y);
+      });
+      y+=5.5;
+    }
+
+    function tblRow(cells, widths, isHdr=false) {
+      const rh=6.5; chk(rh+2);
+      if (isHdr) { doc.setFillColor(...Csf); doc.rect(M, y, CW, rh, 'F'); }
+      let x=M;
+      cells.forEach((c,i) => {
+        doc.setFontSize(isHdr?7:8); doc.setFont('helvetica',isHdr?'bold':'normal');
+        doc.setTextColor(...(isHdr?Cdm:Csl));
+        const s = String(c??'—'); doc.text(s.length>22?s.slice(0,20)+'…':s, x+2, y+4.5);
+        x+=widths[i];
+      });
+      doc.setDrawColor(...Cbr); doc.setLineWidth(0.1); doc.line(M, y+rh, PW-M, y+rh);
+      y+=rh;
+    }
+
+    // ── GATHER DATA ──
+    const aEnt={}, eSrc={}, sLbl={news:'News Analysis',earnings:'Earnings Calls',annual_reports:'Annual Reports'};
+    let peak=0, peakSrc='', tSrc=0;
+    ['news','earnings','annual_reports'].forEach(k => {
+      const d=allResults[k]; if (!d?.entity_summary) return;
+      Object.entries(d.entity_summary).forEach(([id,e]) => {
+        tSrc++; const sc=e.overall_risk_score||0;
+        if (!aEnt[id]||sc>aEnt[id].score) aEnt[id]={name:e.name||id,score:sc,trend:e.trend||'stable',narrative:e.narrative||''};
+        if (sc>peak){peak=sc;peakSrc=sLbl[k];}
+        if (!eSrc[id]) eSrc[id]={}; eSrc[id][k]=sc;
+      });
+    });
+    if (allResults.form_10k) tSrc+=allResults.form_10k.length;
+    const tEnt=Object.keys(aEnt).length, mCnt=Object.keys(allResults).length;
+    const alts=Object.entries(aEnt).filter(([,e])=>e.score>=60).map(([id,e])=>({id,...e,ss:eSrc[id]||{}}));
+
+    // ── COVER PAGE ──
+    doc.setFillColor(...Cd); doc.rect(0,0,PW,40,'F');
+    doc.setFillColor(...Cg); doc.rect(0,40,PW,2,'F');
+    doc.setFontSize(30); doc.setFont('helvetica','bold'); doc.setTextColor(...Cg); doc.text('FITCH',M,22);
+    doc.setFontSize(10); doc.setFont('helvetica','normal'); doc.setTextColor(190,205,225); doc.text('Financial Intelligence Platform',M,30);
+    doc.setFontSize(9); doc.setTextColor(130,150,175);
+    doc.text('COMPREHENSIVE RISK ANALYSIS REPORT',PW-M,18,{align:'right'});
+    doc.text('Generated: '+new Date().toLocaleString(),PW-M,25,{align:'right'});
+    doc.text('Classification: Confidential',PW-M,32,{align:'right'});
+    y=52;
+    // Stat boxes
+    const sBoxes=[{l:'MODULES',v:mCnt,c:Cg},{l:'SOURCES',v:tSrc,c:Cbl},{l:'ENTITIES',v:tEnt,c:Csl},{l:'PEAK RISK',v:peak+'/100',c:rClr(peak)}];
+    const bW=CW/4;
+    sBoxes.forEach((b,i) => {
+      const bx=M+i*bW;
+      doc.setFillColor(...Csf); doc.roundedRect(bx,y,bW-2,20,1.5,1.5,'F');
+      doc.setDrawColor(...Cbr); doc.setLineWidth(0.2); doc.roundedRect(bx,y,bW-2,20,1.5,1.5);
+      doc.setFontSize(7); doc.setFont('helvetica','bold'); doc.setTextColor(...Cdm);
+      doc.text(b.l,(bx+(bW-2)/2),y+6,{align:'center'});
+      doc.setFontSize(14); doc.setFont('helvetica','bold'); doc.setTextColor(...b.c);
+      doc.text(String(b.v),(bx+(bW-2)/2),y+15.5,{align:'center'});
+    });
+    y+=26;
+    // Verdict box
+    const vC=rClr(peak);
+    doc.setFillColor(...Csf); doc.roundedRect(M,y,CW,18,2,2,'F');
+    doc.setFillColor(...vC); doc.roundedRect(M,y,4,18,2,2,'F');
+    doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(...Cdm); doc.text('OVERALL RISK VERDICT',M+8,y+7);
+    doc.setFontSize(15); doc.setFont('helvetica','bold'); doc.setTextColor(...vC); doc.text(rLbl(peak).toUpperCase()+' RISK  —  '+peak+'/100',M+8,y+15);
+    if (peakSrc) { doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(...Cdm); doc.text('Peak source: '+peakSrc,PW-M-4,y+15,{align:'right'}); }
+    y+=24;
+    const mNames=Object.keys(allResults).map(k=>({form_10k:'10-K Filings',news:'News Analysis',annual_reports:'Annual Reports',earnings:'Earnings Calls'}[k]||null)).filter(Boolean);
+    doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(...Cdm);
+    doc.text('Active modules: '+mNames.join('  ·  '),M,y); y+=8;
+    para(`This report presents a comprehensive financial risk assessment conducted by the Fitch Intelligence Platform. Analysis spans ${mCnt} module(s) covering ${tSrc} data source(s), identifying ${tEnt} entity/entities. ${alts.length>0?alts.length+' entity/entities exhibit elevated or critical risk signals.':'All entities are within manageable risk thresholds.'}`);
+
+    // ── RISK ALERTS PAGE ──
+    newPage();
+    secHdr('Risk Alerts & Score Breakdown', alts.length+' entity/entities flagged');
+    if (alts.length===0) {
+      doc.setFillColor(...Cgr); doc.roundedRect(M,y,CW,12,1,1,'F');
+      doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(...Cwh);
+      doc.text('✓  All risk levels appear manageable across all sources',M+6,y+8); y+=16;
+    } else {
+      alts.forEach(a => {
+        chk(44); const aC=a.score>=75?Cre:Cam;
+        doc.setFillColor(...Csf); doc.roundedRect(M,y,CW,8,1,1,'F');
+        doc.setFillColor(...aC); doc.roundedRect(M,y,3,8,1,1,'F');
+        doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.setTextColor(...aC);
+        doc.text((a.score>=75?'⚠ Critical':'▲ Elevated')+' — '+a.name,M+6,y+5.5);
+        doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(...Cdm);
+        doc.text('Score: '+a.score+'/100  ·  Trend: '+a.trend,PW-M-4,y+5.5,{align:'right'}); y+=11;
+        doc.setFontSize(7.5); doc.setFont('helvetica','bold'); doc.setTextColor(...Cdm);
+        doc.text('SCORE CALCULATION BREAKDOWN',M+4,y+3.5); y+=7;
+        Object.entries(a.ss).forEach(([k,v]) => {
+          chk(8); const sc=rClr(v);
+          doc.setFontSize(8.5); doc.setFont('helvetica','normal'); doc.setTextColor(...Csl); doc.text(sLbl[k]||k,M+8,y+4);
+          doc.setFont('helvetica','bold'); doc.setTextColor(...sc); doc.text(v+'/100  ('+rLbl(v)+')',PW-M-4,y+4,{align:'right'});
+          const bx=PW-M-4-37-30, bW2=37;
+          doc.setFillColor(...Cbr); doc.roundedRect(bx,y+1,bW2,2.5,0.5,0.5,'F');
+          doc.setFillColor(...sc); doc.roundedRect(bx,y+1,(v/100)*bW2,2.5,0.5,0.5,'F'); y+=6.5;
+        });
+        doc.setFontSize(7.5); doc.setFont('helvetica','italic'); doc.setTextColor(...Cdm);
+        doc.text('Final score = peak across '+Object.keys(a.ss).length+' source(s)',M+8,y+3); y+=7;
+        if (a.narrative) { para(a.narrative.slice(0,180)+(a.narrative.length>180?'…':''),{indent:4,color:Cdm,size:8}); }
+        sp(5);
+      });
+    }
+
+    // ── 10-K PAGE ──
+    if (allResults.form_10k?.length) {
+      newPage(); const tk=allResults.form_10k, suc=tk.filter(r=>r.success);
+      secHdr('10-K Filing Analysis',tk.length+' filing(s) · '+suc.length+' successfully parsed');
+      const avgN=suc.length?(suc.reduce((a,r)=>a+(parseFloat(r.normalized?.NCO_rate_pct)||0),0)/suc.length).toFixed(2):'—';
+      const avgP=suc.length?(suc.reduce((a,r)=>a+(parseFloat(r.normalized?.NPA_ratio_pct)||0),0)/suc.length).toFixed(2):'—';
+      bullet('Filings Parsed',tk.length+' total, '+suc.length+' successful');
+      bullet('Avg NCO Rate',avgN+'%',parseFloat(avgN)>1?Cre:Cgr);
+      bullet('Avg NPA Ratio',avgP+'%',parseFloat(avgP)>2?Cam:Cgr); sp(4);
+      tblRow(['Bank / Year','NCO Rate%','NPA Ratio%','Allow/Loans%','ACL/NCO'],[50,28,28,40,28],true);
+      suc.forEach(r=>tblRow([`${r.bank||'?'} ${r.year||''}`,fmt(r.normalized?.NCO_rate_pct),fmt(r.normalized?.NPA_ratio_pct),fmt(r.normalized?.Allowance_to_loans_pct),fmt(r.normalized?.ACL_to_NCO_ratio)],[50,28,28,40,28]));
+    }
+
+    // ── NEWS PAGE ──
+    if (allResults.news) {
+      newPage(); const nw=allResults.news, arts=nw.articles||[], ents=nw.entity_summary||{};
+      const avgR=arts.length?Math.round(arts.reduce((a,b)=>a+(b.risk_score||0),0)/arts.length):0;
+      const neg=arts.filter(a=>a.tone==='negative').length;
+      const toneMap=arts.reduce((a,b)=>{a[b.tone||'neutral']=(a[b.tone||'neutral']||0)+1;return a;},{});
+      secHdr('News Sentiment Analysis',arts.length+' article(s) · '+Object.keys(ents).length+' entity/entities');
+      bullet('Articles Analyzed',arts.length.toString());
+      bullet('Average Risk Score',avgR+'/100 ('+rLbl(avgR)+')',rClr(avgR));
+      bullet('Negative Sentiment',neg+' of '+arts.length,neg>0?Cam:Cgr);
+      bullet('Tone Distribution',Object.entries(toneMap).map(([k,v])=>k+': '+v).join(', ')); sp(4);
+      if (arts.length) {
+        tblRow(['Headline','Date','Tone','Risk','Severity'],[80,22,22,18,32],true);
+        arts.slice(0,18).forEach(a=>tblRow([(a.headline||a.source_url||'—').slice(0,42),a.date||'—',a.tone||'—',(a.risk_score||0)+'/100',a.severity||'—'],[80,22,22,18,32]));
+        if(arts.length>18){doc.setFontSize(7.5);doc.setTextColor(...Cdm);doc.text('+ '+(arts.length-18)+' more articles in ZIP export',M,y+4);y+=8;}
+      }
+      if(Object.keys(ents).length){
+        sp(5); doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(...Cd);doc.text('Entity Risk Profiles',M,y);y+=7;
+        Object.entries(ents).forEach(([id,e])=>bullet(id+' — '+e.name,'Risk: '+e.overall_risk_score+'/100 ('+rLbl(e.overall_risk_score)+') · Trend: '+e.trend,rClr(e.overall_risk_score)));
+      }
+    }
+
+    // ── ANNUAL REPORTS PAGE ──
+    if (allResults.annual_reports) {
+      newPage(); const ar=allResults.annual_reports, byY=ar.annual_reports_by_year||{}, yrs=Object.keys(byY).sort();
+      secHdr('Annual Report Analysis',yrs.length+' year(s) of data · '+yrs.join(', '));
+      if (yrs.length) {
+        const mDefs=[{keys:['roe','ROE'],l:'ROE (%)'},{keys:['cet1_ratio','CET1_ratio'],l:'CET1 (%)'},{keys:['tier1_ratio','Tier1_ratio'],l:'Tier1 (%)'},{keys:['nco_rate','NCO_rate'],l:'NCO Rate (%)'},{keys:['npa_ratio','NPA_ratio'],l:'NPA Ratio (%)'},{keys:['total_assets','Total_assets'],l:'Total Assets'},{keys:['total_deposits','Total_deposits'],l:'Total Deposits'}];
+        const active=mDefs.filter(m=>yrs.some(yr=>m.keys.some(k=>{const v=byY[yr]?.structured_metrics?.[k];return v!=null&&v!==''&&parseFloat(v)!==0;})));
+        const mCW=50, yCW=Math.min(32,(CW-mCW)/yrs.length);
+        tblRow(['Metric',...yrs],[mCW,...yrs.map(()=>yCW)],true);
+        active.forEach(m=>{
+          const vals=yrs.map(yr=>{const ms=byY[yr]?.structured_metrics||{};const v=m.keys.reduce((a,k)=>a!==null?a:(ms[k]!=null?ms[k]:null),null);return v!=null?parseFloat(v).toFixed(2):'—';});
+          tblRow([m.l,...vals],[mCW,...yrs.map(()=>yCW)]);
+        });
+      }
+    }
+
+    // ── EARNINGS PAGE ──
+    if (allResults.earnings_raw?.length) {
+      newPage(); const ea=allResults.earnings_raw;
+      const sv=ea.reduce((a,b)=>a+(b.raw_data?.severe_indicator_count||0),0);
+      const md=ea.reduce((a,b)=>a+(b.raw_data?.moderate_indicator_count||0),0);
+      secHdr('Earnings Call Transcript Analysis',ea.length+' transcript(s) · '+sv+' severe indicator(s)');
+      bullet('Transcripts Analyzed',ea.length.toString());
+      bullet('Severe Risk Indicators',sv.toString(),sv>0?Cre:Cgr);
+      bullet('Moderate Risk Indicators',md.toString(),md>0?Cam:Cgr); sp(4);
+      tblRow(['File / Transcript','Year','Risk','Tone','Severe','Mod'],[56,15,20,22,18,37],true);
+      ea.forEach(a=>tblRow([(a.headline||'—').slice(0,30),a.year||'—',(a.risk_score||0)+'/100',a.tone||'—',a.raw_data?.severe_indicator_count||0,a.raw_data?.moderate_indicator_count||0],[56,15,20,22,18,37]));
+    }
+
+    // ── CONCLUSION PAGE ──
+    newPage(); secHdr('Final Conclusion & Analysis','Comprehensive risk verdict and recommended actions');
+    const vC2=rClr(peak);
+    doc.setFillColor(...Csf); doc.roundedRect(M,y,CW,16,1.5,1.5,'F');
+    doc.setFillColor(...vC2); doc.roundedRect(M,y,4,16,1.5,1.5,'F');
+    doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(...Cdm); doc.text('OVERALL VERDICT',M+8,y+6.5);
+    doc.setFontSize(14); doc.setFont('helvetica','bold'); doc.setTextColor(...vC2); doc.text(rLbl(peak)+' Risk  —  '+peak+'/100',M+8,y+13.5); y+=20;
+    const rsTxt=peak>=75?'elevated systemic risk':peak>=60?'moderate-to-elevated risk signals':peak>=35?'moderate background risk':'low overall risk';
+    para(`Based on ${mCnt} active module(s) covering ${tSrc} data source(s), the assessed portfolio exhibits ${rsTxt} with a peak score of ${peak}/100${peakSrc?' (source: '+peakSrc+')':''}. ${tEnt} entity/entities identified; ${alts.length} requiring immediate attention.`); sp(3);
+    if (alts.length) {
+      doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(...Cd); doc.text('Key Entity Findings:',M,y); y+=7;
+      alts.forEach(a=>{const sL=Object.entries(a.ss).map(([k,v])=>sLbl[k]+': '+v+'/100').join(', ');bullet(a.name+' ['+rLbl(a.score)+']','Score: '+a.score+'/100 | Trend: '+a.trend+(sL?' | '+sL:''),rClr(a.score));});
+      sp(4);
+    }
+    const modIns=[];
+    if(allResults.news?.articles){const na=allResults.news.articles,neg2=na.filter(a=>a.tone==='negative').length,avgR2=na.length?Math.round(na.reduce((a,b)=>a+(b.risk_score||0),0)/na.length):0;modIns.push(`News: ${na.length} article(s), avg risk ${avgR2}/100, ${neg2} negative`);}
+    if(allResults.earnings_raw?.length){const s2=allResults.earnings_raw.reduce((a,b)=>a+(b.raw_data?.severe_indicator_count||0),0);modIns.push(`Earnings: ${allResults.earnings_raw.length} transcript(s), ${s2} severe indicator(s)`);}
+    if(allResults.annual_reports){const y2=Object.keys(allResults.annual_reports.annual_reports_by_year||{});modIns.push(`Annual Reports: ${y2.length} year(s) (${y2.join(', ')})`);}
+    if(allResults.form_10k?.length){const s3=allResults.form_10k.filter(r=>r.success);const avgN2=s3.length?(s3.reduce((a,r)=>a+(parseFloat(r.normalized?.NCO_rate_pct)||0),0)/s3.length).toFixed(2):'—';modIns.push(`10-K: ${allResults.form_10k.length} filing(s), avg NCO rate ${avgN2}%`);}
+    if(modIns.length){doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(...Cd);doc.text('Module Insights:',M,y);y+=7;modIns.forEach(m=>para(m,{indent:4,size:8.5,color:Csl}));sp(3);}
+    const rec2=peak>=75?'Immediate escalation required. Initiate urgent reviews for critical entities, engage risk committee, reassess exposure limits, and stress-test portfolios with current macro assumptions. Validate findings against latest regulatory filings.':peak>=60?'Enhanced monitoring advised. Increase surveillance frequency for flagged entities, set automated alert thresholds, and schedule a focused review before the next reporting cycle. Consider stress-testing scenarios for top-risk counterparties.':'Routine monitoring is sufficient. All entities are within acceptable risk thresholds. Continue standard observation cadence, expand data source coverage for improved confidence, and reassess upon material market events or new data ingestion.';
+    chk(30);
+    doc.setFillColor(...Csf); doc.roundedRect(M,y,CW,doc.splitTextToSize(rec2,CW-8).length*5.5+14,1.5,1.5,'F');
+    doc.setFillColor(...vC2); doc.roundedRect(M,y,3,doc.splitTextToSize(rec2,CW-8).length*5.5+14,1.5,1.5,'F');
+    doc.setFontSize(7.5); doc.setFont('helvetica','bold'); doc.setTextColor(...Cdm); doc.text('RECOMMENDATION',M+6,y+6); y+=10;
+    para(rec2,{indent:6,size:9,color:Csl}); sp(4);
+    chk(16); sp(6);
+    doc.setDrawColor(...Cg); doc.setLineWidth(0.3); doc.line(M,y,PW-M,y); y+=5;
+    doc.setFontSize(7.5); doc.setFont('helvetica','normal'); doc.setTextColor(...Cdm);
+    doc.text('This report was generated by Fitch Financial Intelligence Platform. For internal use only.',M,y); y+=5;
+    doc.text('Generated: '+new Date().toLocaleString()+'  |  Pages: '+doc.internal.getNumberOfPages(),M,y);
+
+    doc.save('Fitch_Analysis_'+new Date().toISOString().slice(0,10)+'.pdf');
+    showToast('✓ PDF report downloaded!', 'success');
+  }
+
+  // ── DOWNLOAD ──
+  async function downloadResults() {
+    try {
+      const res = await fetch('/api/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ results: allResults })
+      });
+      if (!res.ok) throw new Error('Download failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Financial_Analysis_${new Date().toISOString().slice(0, 10)}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('✓ Download started!', 'success');
+    } catch (err) {
+      showToast('Download error: ' + err.message, 'error');
+    }
+  }
+</script>
+</body>
+</html>
